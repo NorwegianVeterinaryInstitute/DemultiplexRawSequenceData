@@ -34,10 +34,10 @@ class RawDataDirectory:
         for dirName in os.listdir( self.path ):
             if not os.path.isdir( os.path.join( self.path, dirName ) ):   # only directories can be runs; a stray file here would crash is_ready( )
                 continue
-            if constants.DEMULTIPLEX_DIR_SUFFIX in dirName:
+            if not constants.RUNID_PATTERN.match( dirName ):                                                # not a RunID: a copy, a rename, a leftover. Say so once and leave it alone (#242)
+                demuxLogger.warning( f"ignored, not a RunID: {os.path.join( self.path, dirName )}" )
                 continue
-            if any( tag in dirName for tags in [ demux.core.demux.nextSeq, demux.core.demux.miSeq ] for tag in tags ):
-                runs.append( dirName )
+            runs.append( dirName )
         demuxLogger.info( termcolor.colored( f"Found {len( runs )} runs in {self.path}", color = "light_cyan", attrs = [ "reverse" ] ) )
         return sorted( runs ) # RunIDs start with YYMMDD: oldest first, so a broken run blocks the newer ones predictably
 
@@ -79,12 +79,13 @@ class DemultiplexDirectory:
         Scan the demultiplex directory and split run directories into complete and incomplete.
         """
         for dirName in os.listdir( self.path ):
-            if constants.DEMULTIPLEX_DIR_SUFFIX not in dirName:
+            if not os.path.isdir( os.path.join( self.path, dirName ) ):
                 continue
-            if not any( tag in dirName for tags in [ demux.core.demux.nextSeq, demux.core.demux.miSeq ] for tag in tags ):
+            runid = dirName.removesuffix( constants.DEMULTIPLEX_DIR_SUFFIX )                                   # only a trailing suffix counts: "<RunID>_demultiplex.orig" is not a run directory
+            if runid == dirName or not constants.RUNID_PATTERN.match( runid ):                                 # no suffix, or what is left is not a RunID: not ours. Say so once, do not count it and do not hold the queue for it (#242)
+                demuxLogger.warning( f"ignored, not a run directory: {os.path.join( self.path, dirName )}" )
                 continue
 
-            runid    = dirName.replace( constants.DEMULTIPLEX_DIR_SUFFIX, '' )
             run_path = os.path.join( self.path, dirName )
             complete = os.path.join( run_path, demux.core.demux.demultiplexCompleteFile )
             failed   = os.path.join( run_path, demux.core.demux.demultiplexFailedFile )
