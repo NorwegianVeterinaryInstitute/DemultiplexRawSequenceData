@@ -91,8 +91,8 @@ class demux:
     vannControlNegativReport:str               = 'Negativ'
     forTransferRunIdDirTestName:str            = 'test_tar'
     md5File:str                                = 'md5sum.txt'
-    miSeq:ClassVar[ list ]                     = ['M06578', 'M09180']       # array of serial numbers for miseq. Change to read from config, or read from illumina
-    nextSeq:ClassVar[ list ]                   = ['NB552450']               # array of serial numbers for nextseq. Change to read from config, or read from illumina
+    miSeq:ClassVar[ list ]                     = constants.MISEQ_TAGS       # array of serial numbers for miseq. Change to read from config, or read from illumina
+    nextSeq:ClassVar[ list ]                   = constants.NEXTSEQ_TAGS     # array of serial numbers for nextseq. Change to read from config, or read from illumina
     encoding:str                               = "utf-8"
     decodeScheme:str                           = encoding                   # same as encoding; Python uses the same string name for both encode and decode, but in the code it can be refered either way, 'decodingScheme' or 'encoding'
     footarfile:str                             = f"foo{constants.TAR_SUFFIX}"      # class variable shared by all instances

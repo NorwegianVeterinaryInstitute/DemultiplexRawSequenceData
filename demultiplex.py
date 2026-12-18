@@ -2,7 +2,7 @@
 # PYTHON_ARGCOMPLETE_OK
 
 ########################################################################
-# Demutliplex a MiSEQ or NextSEQ run, perform QC using FastQC and
+# Demultiplex a MiSEQ or NextSEQ run, perform QC using FastQC and
 # MultiQC and deliver files either to VIGASP for analysis or NIRD for
 # archiving
 #
