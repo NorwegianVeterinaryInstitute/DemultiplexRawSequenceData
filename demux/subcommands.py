@@ -7,6 +7,14 @@ Each handler is a stub until the subcommand is implemented: it stops the script 
 """
 
 import argparse
+import os
+import pathlib
+import stat
+
+from demux.config import constants
+from demux.core import demux
+from demux.util.lock import setup_lock
+from demux.util.logging import setup_logging
 
 
 def _not_implemented( args: argparse.Namespace ) -> None:
@@ -67,9 +75,64 @@ def subcommand_archive( args: argparse.Namespace ) -> None:
 
 def subcommand_tag( args: argparse.Namespace ) -> None:
     """
-    tag: not yet implemented.
+    tag: --complete writes the completion markers for a delivery done by hand (#248).
+    --badrun and --control are not yet implemented.
     """
-    _not_implemented( args )
+    if args.badrun or args.control:
+        _not_implemented( args )
+    _tag_complete( args.RunID[ 0 ], args.complete )
+
+
+# --complete target -> marker file(s) it writes
+_COMPLETE_MARKERS: dict = {
+    'demux':  [ demux.demultiplexCompleteFile ],
+    'vigasp': [ demux.vigaspDeliveryCompleteFile ],
+    'nird':   [ demux.nirdDeliveryCompleteFile ],
+    'all':    [ demux.demultiplexCompleteFile, demux.vigaspDeliveryCompleteFile, demux.nirdDeliveryCompleteFile ],
+}
+
+
+def _tag_complete( RunID: str, target: str ) -> None:
+    """
+    Touch the completion marker(s) for {target} in /data/demultiplex/{RunID}_demultiplex.
+    When all three delivery markers are present afterwards, touch RunComplete.txt and delete
+    DemultiplexFailed.txt so the scanner releases the queue on the next tick.
+    A marker that already exists is left alone. No check is made against NIRD or IRIDA:
+    the operator asserts the delivery happened.
+    Takes the demux lock first, so the markers never land while a run is in progress.
+    """
+    setup_logging( )
+    setup_lock( )
+
+    run_dir = os.path.join( demux.demultiplexDir, RunID + constants.DEMULTIPLEX_DIR_SUFFIX )
+    if not os.path.isdir( run_dir ):
+        raise SystemExit( f"error: {run_dir} does not exist." )
+
+    mode = stat.S_IRUSR | stat.S_IWUSR | stat.S_IRGRP | stat.S_IROTH
+    for marker in _COMPLETE_MARKERS[ target ]:
+        path = os.path.join( run_dir, marker )
+        if os.path.exists( path ):
+            print( f"{RunID}: {marker} already there" )
+            continue
+        pathlib.Path( path ).touch( mode = mode, exist_ok = True )
+        print( f"{RunID}: wrote {marker}" )
+
+    delivered = all( os.path.exists( os.path.join( run_dir, marker ) ) for marker in _COMPLETE_MARKERS[ 'all' ] )
+    if not delivered:
+        print( f"{RunID}: not all delivery markers present, run stays incomplete" )
+        return
+
+    run_complete = os.path.join( run_dir, demux.runCompleteFile )
+    if not os.path.exists( run_complete ):
+        pathlib.Path( run_complete ).touch( mode = mode, exist_ok = True )
+        print( f"{RunID}: wrote {demux.runCompleteFile}" )
+
+    failed = os.path.join( run_dir, demux.demultiplexFailedFile )
+    if os.path.exists( failed ):
+        os.remove( failed )
+        print( f"{RunID}: deleted {demux.demultiplexFailedFile}" )
+
+    print( f"{RunID}: run complete" )
 
 
 def subcommand_list( args: argparse.Namespace ) -> None:
