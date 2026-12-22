@@ -17,7 +17,7 @@ def setup_lock( ) -> None:
         sys.exit( "Python 3.11 or newer is required to run this program." )
 
     global _lock_fd
-    _lock_fd = open( os.path.join( os.environ[ 'XDG_RUNTIME_DIR' ], 'demux', 'demux.lock' ), 'w' )   # noqa: SIM115 - no with: the flock lives as long as this file stays open, i.e. until the process exits
+    _lock_fd = open( os.path.join( os.environ[ 'XDG_RUNTIME_DIR' ], 'demux', 'demux.lock' ), 'w' )   # noqa: SIM115 - the file lock lives as long as this process stays open
     try:
         fcntl.flock( _lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB )
     except BlockingIOError:
