@@ -183,6 +183,16 @@ Only one copy of the script can run at a time. If the timer is already running o
 
 Running by hand does not change anything else: the same checks apply, the same files and markers are written and the timer keeps running in the background.
 
+### Marking a delivery done by hand
+
+When VIGASP or NIRD is down and the lab has uploaded the files by hand, the run still sits in the queue as failed. Tell the script the delivery happened:
+
+    /data/bin/demultiplex.py tag <RunID> --complete nird
+    /data/bin/demultiplex.py tag <RunID> --complete vigasp
+    /data/bin/demultiplex.py tag <RunID> --complete all
+
+`nird` and `vigasp` mark that one delivery as done; `all` marks everything. Once both deliveries are marked, the script writes `RunComplete.txt`, removes `DemultiplexFailed.txt` and the next tick carries on with the queue. It checks nothing on NIRD or in VIGASP; it takes your word for it. Markers that already exist are left alone.
+
 ## 9. Things not to do
 
 - Do not change `SampleSheet.csv` in `/data/rawdata/` once the run has started. The script keeps the copy it used in `/data/samplesheets/`; later changes do not reach a run already in progress. If the SampleSheet was wrong and the run went through, the run has to be done over: delete the local data under `/data/demultiplex/` and `/data/for_transfer/`, the tar files on NIRD and the samples in VIGASP, then fix the sheet and run again.

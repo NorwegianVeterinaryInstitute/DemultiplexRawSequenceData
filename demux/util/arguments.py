@@ -429,6 +429,22 @@ def _add_tag_arguments(parser: argparse.ArgumentParser) -> None:
     tags.add_argument("--badrun",  action="store_true", help="Mark as a bad run (bad data, failed flowcell or machine error during sequencing).")
     tags.add_argument("--control", action="store_true", help="Mark as a control run (water-only flowcell run to verify instrument performance).")
 
+    complete = parser.add_argument_group("  Completion markers (#248)")
+    complete.add_argument(
+        "--complete",
+        type=str,
+        choices=["all", "demux", "vigasp", "nird"],
+        metavar="TARGET",
+        help=(
+            "Write the completion marker(s) for a delivery done by hand: "
+            "demux writes DemultiplexComplete.txt, vigasp writes VigaspDeliveryComplete.txt, "
+            "nird writes NirdDeliveryComplete.txt, all writes all three. "
+            "When all three delivery markers are present, RunComplete.txt is written and "
+            "DemultiplexFailed.txt is deleted, which releases the queue on the next tick. "
+            "No check is made against NIRD or IRIDA. Exactly one RunID."
+        )
+    )
+
 
 def _add_reject_arguments(parser: argparse.ArgumentParser) -> None:
     """
@@ -511,8 +527,11 @@ def validate_arguments(args: argparse.Namespace) -> None:
         if args.keep and args.destination:
             raise SystemExit("error: --keep is only meaningful with --ssh or --url.")
 
-    if args.subcommand == 'tag' and not args.badrun and not args.control:
-        raise SystemExit("error: tag requires at least one of --badrun or --control.")
+    if args.subcommand == 'tag':
+        if not args.badrun and not args.control and not args.complete:
+            raise SystemExit("error: tag requires one of --badrun, --control or --complete.")
+        if args.complete and len(args.RunID) != 1:
+            raise SystemExit("error: tag --complete takes exactly one RunID.")
 
     if args.subcommand == 'daemon' and args.force and args.action != 'stop':
         raise SystemExit("error: --force is only valid with daemon stop.")
