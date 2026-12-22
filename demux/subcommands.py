@@ -120,7 +120,7 @@ def _tag_complete( RunID: str, target: str ) -> None:
     delivered = all( os.path.exists( os.path.join( run_dir, marker ) ) for marker in _COMPLETE_MARKERS[ 'all' ] )
     if not delivered:
         print( f"{RunID}: not all delivery markers present, run stays incomplete" )
-        return
+        raise SystemExit( 0 )
 
     run_complete = os.path.join( run_dir, demux.runCompleteFile )
     if not os.path.exists( run_complete ):
@@ -133,6 +133,7 @@ def _tag_complete( RunID: str, target: str ) -> None:
         print( f"{RunID}: deleted {demux.demultiplexFailedFile}" )
 
     print( f"{RunID}: run complete" )
+    raise SystemExit( 0 )
 
 
 def subcommand_list( args: argparse.Namespace ) -> None:
